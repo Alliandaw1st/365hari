@@ -430,6 +430,7 @@ const fold=(t,open,set,...k)=>{const f=add(el("details",null,"cbox fold"),el("su
 const seg=(opts,cur,go)=>{const d=div("arow-actions wrapx");opts.forEach(([k,t])=>{const b=btn(t,()=>{go(k);render()},"abtn"+(cur==k?" sel":""));b.setAttribute("aria-pressed",cur==k);d.append(b)});return d};
 const row=(name,note,...k)=>div("arow",div("arow-head",div("",div("arow-label",document.createTextNode(name)),el("div",note,"note")),div("arow-actions",...k)));
 const del=(text,yes)=>btn("Hapus",()=>ask(text,yes),"abtn danger");
+let wEd=null;
 function progBox(){const k=aM+aD,ex=prog(k),save_=l=>{cfg.wo={...cfg.wo,[k]:l};aEd=null;saveCfg()},move=(i,n)=>()=>{const l=[...ex];[l[i],l[i+n]]=[l[i+n],l[i]];save_(l)};
 const form=(x,label,done)=>{const F=[["Nama latihan",x[0]],["Jumlah set",x[1]],["Target per set",x[2]],["Istirahat antar set (dtk, 0 = tanpa timer)",x[4]],["Kelompok otot",x[5]],["Catatan",x[3]]].map(([l,val])=>field(l,String(val??"")));F[1][1].inputMode=F[3][1].inputMode="numeric";
 return div("form-grid",...F.map(f=>f[0]),acts(btn(label,()=>{const[n,c,t,r,g,o]=F.map(f=>f[1].value.trim());if(n)done([n,Math.min(20,Math.max(1,parseInt(c)||3)),t,o,Math.min(600,parseInt(r)||0),g])}),btn("Batal",()=>{aEd=null;render()})))};
@@ -439,7 +440,9 @@ const[tt,ti]=field("Judul sesi",wtitle(k)),w=warmList(),setW=l=>{cfg.warm=l;save
 return fold("Workout",openP,o=>openP=o,seg([["m","Pakai alat"],["n","Tanpa alat"]],aM,x=>{aM=x;aEd=null}),seg([[1,"Sen"],[2,"Sel"],[3,"Rab"],[4,"Kam"],[5,"Jum"],[6,"Sab"],[0,"Min"]],aD,x=>{aD=x;aEd=null}),
 div("form-grid",tt,acts(btn("Simpan judul",()=>{cfg.wt={...cfg.wt,[k]:ti.value.trim()};saveCfg()}))),...(rows.length?rows:[el("p","Belum ada latihan di sesi ini.","hint")]),
 aEd==-1?form(["",3,"8-12x","",90,"Tarik"],"Simpan",n=>save_([...ex,n])):btn("Tambah latihan",()=>{aEd=-1;render()}),
-el("div","Item pemanasan","sub-pillar"),...w.map((t,i)=>row(t,"",del("Yakin mau hapus item pemanasan ini?",()=>setW(w.filter((_,j)=>j!=i))))),div("form-grid",wa,acts(btn("Tambah item",()=>{if(wi.value.trim())setW([...w,wi.value.trim()])}))),
+el("div","Item pemanasan","sub-pillar"),...w.map((t,i)=>{if(wEd==i){const[a,inp]=field("Item pemanasan",t);return div("arow",div("form-grid",a,acts(btn("Simpan",()=>{const n=inp.value.trim();if(!n)return;wEd=null;setW(w.map((y,j)=>j==i?n:y))}),btn("Batal",()=>{wEd=null;render()}))))}
+const mv=n=>()=>{const l=[...w];[l[i],l[i+n]]=[l[i+n],l[i]];wEd=null;setW(l)},up=btn("▲",mv(-1)),dn=btn("▼",mv(1));up.disabled||=i==0;dn.disabled||=i==w.length-1;up.setAttribute("aria-label","Naikkan");dn.setAttribute("aria-label","Turunkan");
+return row(t,"",up,dn,btn("Ubah",()=>{wEd=i;render()}),del("Yakin mau hapus item pemanasan ini?",()=>{wEd=null;setW(w.filter((_,j)=>j!=i))}))}),div("form-grid",wa,acts(btn("Tambah item",()=>{if(wi.value.trim())setW([...w,wi.value.trim()])}))),
 btn("Kembalikan sesi ini ke bawaan",()=>ask("Kembalikan sesi ini dan daftar pemanasan ke bawaan? Editanmu di situ hilang.",()=>{delete cfg.wo?.[k];delete cfg.wt?.[k];delete cfg.warm;saveCfg()},"Kembalikan"),"abtn danger"))}
 function catBox(){const part=(t,title)=>{const l=cats(t),set=n=>{cfg.cats={...cfg.cats,[t]:n};aCat=null;saveCfg()},[a,inp]=field("Kategori baru","");
 const rows=l.map((n,i)=>{if(aCat!=t+i)return row(n,"",btn("Edit",()=>{aCat=t+i;render()}),del(`Yakin mau hapus kategori "${n}"? Catatan lama tetap tersimpan.`,()=>set(l.filter((_,j)=>j!=i))));const[b,ed]=field("Nama kategori",n);
